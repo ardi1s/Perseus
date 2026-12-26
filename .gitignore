@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+
+/docs/DEVELOPMENT.md
+/docs/TECHNOLOGIES.md
+/AGENTS.md
+
+.DS_Store
