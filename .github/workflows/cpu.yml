@@ -1,0 +1,26 @@
+name: CPU training
+on: [pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: perseus
+          version: v0.29.0
+      - name: Run the training Job
+        run: |
+          docker build -t perseus-cpu:v1 examples/pytorch-cpu
+          kind load docker-image perseus-cpu:v1 --name perseus
+          kubectl --context kind-perseus create -f examples/pytorch-cpu/job.yaml
+          kubectl --context kind-perseus wait --for=condition=complete job/perseus-cpu --timeout=320s
+          kubectl --context kind-perseus logs job/perseus-cpu | grep -F 'Training passed on CPU'
+      - name: Inspect failure
+        if: failure()
+        run: |
+          kubectl --context kind-perseus get events
+          kubectl --context kind-perseus logs job/perseus-cpu
